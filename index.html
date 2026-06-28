@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Входной контроль: классификация медицинских отходов</title>
+<style>
+  :root{
+    --maroon-dark:#650917; --maroon:#850713; --rose:#C9A7AF;
+    --badge-dark:#74192D; --badge-light:#BF969F; --accent:#C00000;
+    --light:#F7EFF0; --white:#FFFFFF; --dark:#111111;
+    --ok:#1B7E3C; --okbg:#E8F5EC; --err:#C0143C; --errbg:#FBE9ED;
+    --grad-panel:linear-gradient(90deg,#650917 0%,#8E2330 40%,#BA979E 74%,#C9A7AF 100%);
+    --grad-badge:linear-gradient(90deg,#74192D 0%,#9B5B69 60%,#BF969F 100%);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:18px;font-family:'Roboto','Segoe UI',Arial,sans-serif;color:var(--dark);background:#fff;}
+  .wrap{max-width:1000px;margin:0 auto;}
+  .head-panel{background:var(--grad-panel);color:#fff;border-radius:16px;padding:16px 24px;
+    box-shadow:0 3px 10px rgba(101,9,23,.18);}
+  .head-panel h1{margin:0;font-size:24px;font-weight:700;}
+  .subrow{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin:14px 0;}
+  .subrow .text{flex:1;min-width:240px;}
+  .subrow .text p{margin:0;font-size:18px;line-height:1.35;}
+  .badge{background:var(--grad-badge);color:#fff;border-radius:14px;padding:10px 20px;
+    display:flex;align-items:center;gap:10px;box-shadow:0 3px 8px rgba(116,25,45,.22);white-space:nowrap;}
+  .badge .b-text{font-weight:700;font-size:18px;text-align:right;line-height:1.15;}
+  .badge .b-text small{display:block;font-weight:400;font-size:13px;opacity:.9;}
+  .badge svg{width:30px;height:30px;flex:0 0 30px;}
+
+  .progress{height:10px;background:var(--light);border-radius:6px;overflow:hidden;margin:6px 0 16px;}
+  .progress > i{display:block;height:100%;width:0;background:var(--grad-panel);transition:width .3s;}
+
+  .q-card{border:2px solid var(--maroon);border-radius:16px;padding:18px 20px;margin-bottom:16px;
+    background:#fff;box-shadow:0 2px 8px rgba(133,7,19,.06);}
+  .q-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;}
+  .q-num{flex:0 0 38px;height:38px;border-radius:50%;background:var(--grad-badge);color:#fff;
+    font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;}
+  .q-text{font-size:19px;font-weight:700;line-height:1.3;padding-top:5px;}
+  .opt{display:flex;gap:12px;align-items:center;border:2px solid #E3CDD2;border-radius:12px;
+    padding:11px 14px;margin-bottom:9px;cursor:pointer;font-size:17px;transition:background .12s,border-color .12s;}
+  .opt:hover{background:var(--light);}
+  .opt .lt{flex:0 0 30px;height:30px;border-radius:50%;background:var(--light);color:var(--maroon-dark);
+    font-weight:700;display:flex;align-items:center;justify-content:center;border:1px solid var(--rose);}
+  .opt.sel{border-color:var(--accent);background:var(--light);}
+  .opt.sel .lt{background:var(--grad-badge);color:#fff;border:none;}
+  .opt.correct{border-color:var(--ok);background:var(--okbg);}
+  .opt.correct .lt{background:var(--ok);color:#fff;border:none;}
+  .opt.wrong{border-color:var(--err);background:var(--errbg);}
+  .opt.wrong .lt{background:var(--err);color:#fff;border:none;}
+  .opt.locked{cursor:default;}
+  .opt .mark{margin-left:auto;font-weight:700;font-size:18px;}
+
+  .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0;}
+  button{font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;border:none;border-radius:12px;
+    padding:12px 24px;color:#fff;background:var(--grad-panel);background-size:140% 100%;transition:filter .15s,transform .05s;}
+  button.secondary{background:#fff;color:var(--maroon-dark);border:2px solid var(--maroon);}
+  button:hover{filter:brightness(1.06);} button:active{transform:translateY(1px);}
+  button:disabled{opacity:.5;cursor:not-allowed;}
+
+  .result{display:none;border-radius:16px;padding:20px 24px;margin-top:10px;text-align:center;}
+  .result.show{display:block;}
+  .result .big{font-size:40px;font-weight:700;margin:4px 0;}
+  .result .mark{font-size:22px;font-weight:700;margin-top:6px;}
+  .result.good{background:var(--okbg);border:2px solid var(--ok);color:var(--ok);}
+  .result.mid{background:var(--light);border:2px solid var(--maroon);color:var(--maroon-dark);}
+  .result.bad{background:var(--errbg);border:2px solid var(--err);color:var(--err);}
+  .hint{font-size:14px;color:#555;margin-top:4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head-panel">
+    <h1> Входной контроль</h1>
+  </div>
+  <div class="subrow">
+    <div class="text">
+      <p>Классификация медицинских отходов. Правила сбора, хранения и транспортировки
+      в операционном блоке. Выберите один правильный ответ в каждом из 10 заданий.</p>
+    </div>
+    <div class="badge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="13" r="8"/><path d="M12 13V9"/><path d="M12 13l3 2"/><path d="M9 2h6"/><path d="M19 6l1.5-1.5"/>
+      </svg>
+      <div class="b-text">Время<small>10 минут</small></div>
+    </div>
+  </div>
+
+  <div class="progress"><i id="bar"></i></div>
+  <div id="quiz"></div>
+
+  <div class="toolbar">
+    <button id="checkBtn">Завершить тест</button>
+    <button id="resetBtn" class="secondary">Пройти заново</button>
+    <span class="hint" id="counter">Отвечено: 0 / 10</span>
+  </div>
+
+  <div class="result" id="result">
+    <div>Ваш результат</div>
+    <div class="big" id="score">0 / 10</div>
+    <div class="mark" id="markline"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var Q=[
+   {q:"Санитарно-противоэпидемический режим операционного блока направлен прежде всего на:",
+    o:["сокращение времени подготовки операционной",
+       "предупреждение распространения инфекционных факторов",
+       "ускорение передачи пациента между подразделениями",
+       "уменьшение объёма учётной документации"],a:1},
+   {q:"Разделение помещений операционного блока на функциональные зоны необходимо для:",
+    o:["разграничения чистых и загрязнённых потоков",
+       "уменьшения количества медицинского оборудования",
+       "замены текущей уборки обеззараживанием воздуха",
+       "исключения участия персонала в подготовке пациента"],a:0},
+   {q:"Гигиеническая обработка рук перед контактом с пациентом обеспечивает:",
+    o:["стерилизацию кожных покровов рук",
+       "удаление всех спорообразующих микроорганизмов",
+       "снижение микробной контаминации кожи рук",
+       "замену применения медицинских перчаток"],a:2},
+   {q:"Использование средств индивидуальной защиты в операционном блоке связано с необходимостью:",
+    o:["обеспечить визуальное единообразие персонала",
+       "сократить время санитарной обработки помещения",
+       "исключить ведение учётной документации",
+       "снизить риск контакта с биологическими жидкостями"],a:3},
+   {q:"Перед началом работы с расходными материалами медсестра в первую очередь оценивает:",
+    o:["цвет наружной упаковки",
+       "удобство размещения на столе",
+       "целостность упаковки и срок годности",
+       "количество однотипных изделий в шкафу"],a:2},
+   {q:"К основному принципу асептики в операционном блоке относится:",
+    o:["предупреждение попадания микроорганизмов в операционную рану",
+       "применение только одноразового инструментария",
+       "проведение уборки только после операционного дня",
+       "использование антисептика вместо стерильных изделий"],a:0},
+   {q:"Безопасная транспортировка пациента в операционный блок предполагает:",
+    o:["перемещение пациента без проверки документации",
+       "перекладывание пациента без фиксации каталки",
+       "передачу пациента только после начала анестезии",
+       "сохранение идентификации пациента и профилактику падений"],a:3},
+   {q:"Документирование действий в операционном блоке необходимо для:",
+    o:["замены устного взаимодействия в бригаде",
+       "подтверждения выполненных мероприятий и прослеживаемости процесса",
+       "исключения повторной проверки оборудования",
+       "переноса ответственности на младший персонал"],a:1},
+   {q:"Обработка операционного поля антисептиком направлена на:",
+    o:["обеззараживание кожи в зоне предполагаемого вмешательства",
+       "замену стерильного белья при изоляции поля",
+       "уничтожение всех микроорганизмов в воздухе операционной",
+       "снижение количества отходов после операции"],a:0},
+   {q:"Нарушение целостности упаковки стерильного изделия означает, что изделие:",
+    o:["может применяться после дополнительной маркировки",
+       "допускается к работе при сохранении внешней чистоты",
+       "не должно использоваться как стерильное",
+       "может использоваться только в конце операции"],a:2}
+  ];
+  var LETTERS=["А","Б","В","Г"];
+  var chosen=new Array(Q.length).fill(-1);
+  var locked=false;
+  var quizEl=document.getElementById('quiz');
+  var counter=document.getElementById('counter');
+  var bar=document.getElementById('bar');
+
+  function render(){
+    quizEl.innerHTML='';
+    Q.forEach(function(item,qi){
+      var card=document.createElement('div'); card.className='q-card';
+      var head='<div class="q-head"><div class="q-num">'+(qi+1)+'</div>'+
+               '<div class="q-text">'+item.q+'</div></div>';
+      var opts='';
+      item.o.forEach(function(txt,oi){
+        opts+='<div class="opt" data-q="'+qi+'" data-o="'+oi+'">'+
+              '<span class="lt">'+LETTERS[oi]+'</span><span>'+txt+'</span>'+
+              '<span class="mark"></span></div>';
+      });
+      card.innerHTML=head+opts;
+      quizEl.appendChild(card);
+    });
+    updateCounter();
+  }
+  function updateCounter(){
+    var n=chosen.filter(function(x){return x>=0;}).length;
+    counter.textContent='Отвечено: '+n+' / '+Q.length;
+    bar.style.width=(n/Q.length*100)+'%';
+  }
+
+  quizEl.addEventListener('click',function(e){
+    if(locked) return;
+    var opt=e.target.closest('.opt'); if(!opt) return;
+    var qi=+opt.dataset.q, oi=+opt.dataset.o;
+    chosen[qi]=oi;
+    var card=opt.closest('.q-card');
+    card.querySelectorAll('.opt').forEach(function(o){o.classList.remove('sel');});
+    opt.classList.add('sel');
+    updateCounter();
+  });
+
+  document.getElementById('checkBtn').addEventListener('click',function(){
+    locked=true;
+    var correct=0;
+    var cards=quizEl.querySelectorAll('.q-card');
+    cards.forEach(function(card,qi){
+      var opts=card.querySelectorAll('.opt');
+      opts.forEach(function(opt,oi){
+        opt.classList.add('locked');
+        if(oi===Q[qi].a){opt.classList.add('correct'); opt.querySelector('.mark').textContent='✓';}
+        if(chosen[qi]===oi && oi!==Q[qi].a){opt.classList.add('wrong'); opt.querySelector('.mark').textContent='✗';}
+      });
+      if(chosen[qi]===Q[qi].a) correct++;
+    });
+    var pct=Math.round(correct/Q.length*100);
+    var mark = pct>=90?5 : pct>=80?4 : pct>=70?3 : 2;
+    var cls = mark>=4?'good' : mark===3?'mid':'bad';
+    var res=document.getElementById('result');
+    res.className='result show '+cls;
+    document.getElementById('score').textContent=correct+' / '+Q.length;
+    var words={5:'отлично',4:'хорошо',3:'удовлетворительно',2:'неудовлетворительно'};
+    document.getElementById('markline').textContent='Оценка: '+mark+' ('+words[mark]+') · '+pct+'%';
+    res.scrollIntoView({behavior:'smooth',block:'center'});
+  });
+
+  document.getElementById('resetBtn').addEventListener('click',function(){
+    chosen=new Array(Q.length).fill(-1); locked=false;
+    document.getElementById('result').className='result';
+    render(); window.scrollTo({top:0,behavior:'smooth'});
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
